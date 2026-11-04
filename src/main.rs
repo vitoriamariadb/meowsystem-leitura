@@ -238,6 +238,7 @@ enum Message {
     /// `view()` rodar de novo e o ícone da barra trocar de sol para lua na hora
     /// certa. Ver o `subscription()`.
     Minuto,
+    Superficie(cosmic::surface::Action),
 }
 
 impl AppletLeitura {
@@ -403,6 +404,7 @@ impl cosmic::Application for AppletLeitura {
     fn update(&mut self, message: Message) -> Task<Action<Self::Message>> {
         match message {
             Message::AbreFecha => return self.abre_fecha(),
+            Message::Superficie(acao) => return tarefa_de_superficie(acao),
             Message::PopupFechou(id) => {
                 if self.popup == Some(id) {
                     self.popup = None;
@@ -552,10 +554,15 @@ impl cosmic::Application for AppletLeitura {
         // `icon_button_from_handle` e não `icon_button`: o segundo só sabe
         // procurar por NOME no tema de ícones, e estes dois não moram em tema
         // nenhum — moram dentro do binário (ver ARTE_LUA / ARTE_SOL).
-        self.core
+        let botao = self
+            .core
             .applet
             .icon_button_from_handle(icon::from_svg_bytes(self.arte_da_barra()).symbolic(true))
-            .on_press_down(Message::AbreFecha)
+            .on_press_down(Message::AbreFecha);
+        let dica = if self.ligado() { "Leitura ligada" } else { "Leitura desligada" };
+        self.core
+            .applet
+            .applet_tooltip(botao, dica, self.popup.is_some(), Message::Superficie, None)
             .into()
     }
 
