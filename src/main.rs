@@ -954,6 +954,39 @@ mod testes {
     }
 
     #[test]
+    fn com_o_nome_no_tema_vale_o_do_tema_e_sem_ele_o_embutido() {
+        let raiz = std::env::temp_dir().join(format!("leitura-tema-{}", std::process::id()));
+        let hicolor = raiz.join("icons").join("hicolor");
+        let status = hicolor.join("scalable").join("status");
+        std::fs::create_dir_all(&status).unwrap();
+        std::fs::write(
+            hicolor.join("index.theme"),
+            "[Icon Theme]\nName=Hicolor\nDirectories=scalable/status\n\n[scalable/status]\nSize=16\nMinSize=8\nMaxSize=512\nType=Scalable\n",
+        )
+        .unwrap();
+        let do_tema = status.join("leitura-lua-symbolic.svg");
+        std::fs::write(&do_tema, ARTE_LUA).unwrap();
+        unsafe {
+            std::env::set_var("XDG_DATA_DIRS", &raiz);
+            std::env::set_var("XDG_DATA_HOME", raiz.join("casa"));
+        }
+        let origem = |a: Arte| match arte_do_tema(a).data {
+            icon::Data::Svg(h) => match h.data() {
+                cosmic::iced::core::svg::Data::Path(p) => Some(p.clone()),
+                cosmic::iced::core::svg::Data::Bytes(b) => {
+                    assert_eq!(&b[..], a.embutida(), "{a:?}");
+                    None
+                }
+            },
+            icon::Data::Image(_) => panic!("{a:?}"),
+        };
+        assert_eq!(origem(Arte::Lua), Some(do_tema));
+        assert_eq!(origem(Arte::Sol), None);
+        assert!(Arte::TODAS.iter().enumerate().all(|(i, a)| *a as usize == i));
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
     fn hhmm_aceita_as_duas_formas_do_shell() {
         assert_eq!(minutos_de_hhmm("18:00"), Some(1080));
         assert_eq!(minutos_de_hhmm("7:05"), Some(425));
