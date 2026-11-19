@@ -8,7 +8,7 @@
 # `default-features = false` mais `a11y`, `applet` e `wayland`.
 [package]
 name = "meowsystem-leitura"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 license = "GPL-3.0"
 rust-version = "1.93"
