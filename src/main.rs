@@ -46,17 +46,60 @@ const NS_ESTADO_V: u64 = 1;
 // (docs/pesquisas/2026-08-29-modo-leitura.html, aba "Os candidatos do modo de
 // leitura").
 //
-// Os quatro são cópia de `packs/meowsystem/icones/sistema/` do MeowSystem, onde a
-// arte mora; o `data/icones/` daqui só os carrega para o build não depender dele.
-const ARTE_LUA: &[u8] = include_bytes!("../data/icones/leitura-r2.svg");
-const ARTE_SOL: &[u8] = include_bytes!("../data/icones/leitura-s3.svg");
-const ARTE_LIVRO: &[u8] = include_bytes!("../data/icones/leitura-r1.svg");
-const ARTE_HALO: &[u8] = include_bytes!("../data/icones/leitura-r6.svg");
+// Os quatro são pedidos ao tema de ícones pelo nome (`leitura-lua-symbolic` e os
+// outros), onde o pack do MeowSystem põe a arte; o `data/icones/` daqui vai para o
+// `hicolor` e é o padrão de quem não tem pack, e o mesmo que o binário embute.
+const ARTE_LUA: &[u8] = include_bytes!("../data/icones/leitura-lua-symbolic.svg");
+const ARTE_SOL: &[u8] = include_bytes!("../data/icones/leitura-sol-symbolic.svg");
+const ARTE_LIVRO: &[u8] = include_bytes!("../data/icones/leitura-livro-symbolic.svg");
+const ARTE_HALO: &[u8] = include_bytes!("../data/icones/leitura-halo-symbolic.svg");
 
 /// O tamanho dos ícones que acompanham os rótulos DENTRO do popup. O da barra
 /// não passa por aqui: quem o dimensiona é o `suggested_size` do libcosmic, que
 /// sabe a altura da topbar dela e a escala da tela.
 const ICONE_ROTULO: u16 = 16;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Arte {
+    Lua,
+    Sol,
+    Livro,
+    Halo,
+}
+
+impl Arte {
+    const TODAS: [Arte; 4] = [Arte::Lua, Arte::Sol, Arte::Livro, Arte::Halo];
+
+    fn icone(self) -> &'static str {
+        match self {
+            Self::Lua => "leitura-lua-symbolic",
+            Self::Sol => "leitura-sol-symbolic",
+            Self::Livro => "leitura-livro-symbolic",
+            Self::Halo => "leitura-halo-symbolic",
+        }
+    }
+
+    fn embutida(self) -> &'static [u8] {
+        match self {
+            Self::Lua => ARTE_LUA,
+            Self::Sol => ARTE_SOL,
+            Self::Livro => ARTE_LIVRO,
+            Self::Halo => ARTE_HALO,
+        }
+    }
+}
+
+fn arte_do_tema(a: Arte) -> icon::Handle {
+    let nomeado = icon::from_name(a.icone()).fallback(None);
+    match nomeado.clone().path() {
+        Some(_) => nomeado.handle(),
+        None => icon::from_svg_bytes(a.embutida()).symbolic(true),
+    }
+}
+
+fn artes_do_tema() -> [icon::Handle; 4] {
+    Arte::TODAS.map(arte_do_tema)
+}
 
 /// 6500K é o neutro e o topo da faixa; 1000K é o fundo da tabela WHITEPOINTS.
 const NEUTRO: u32 = 6500;
@@ -215,6 +258,7 @@ struct AppletLeitura {
     /// quadro do arrasto.
     compositor_le: bool,
     tema: Tema,
+    artes: [icon::Handle; 4],
 }
 
 #[derive(Clone, Debug)]
@@ -272,17 +316,19 @@ impl AppletLeitura {
     }
 
     /// O desenho que vai para a topbar: a lua de noite, o sol de dia.
-    fn arte_da_barra(&self) -> &'static [u8] {
-        if self.e_noite() { ARTE_LUA } else { ARTE_SOL }
+    fn arte_da_barra(&self) -> icon::Handle {
+        self.arte(if self.e_noite() { Arte::Lua } else { Arte::Sol })
+    }
+
+    fn arte(&self, a: Arte) -> icon::Handle {
+        self.artes[a as usize].clone()
     }
 
     /// Um dos quatro desenhos, no tamanho de rótulo, pronto para entrar numa
-    /// `Row`. `symbolic(true)` é o que joga fora a cor do arquivo e repinta com
-    /// a do tema — ver o bloco dos ícones lá em cima.
-    fn selo(arte: &'static [u8]) -> Element<'static, Message> {
-        icon::icon(icon::from_svg_bytes(arte).symbolic(true))
-            .size(ICONE_ROTULO)
-            .into()
+    /// `Row`. O `Handle` é symbolic, o que joga fora a cor do arquivo e repinta
+    /// com a do tema — ver o bloco dos ícones lá em cima.
+    fn selo(arte: icon::Handle) -> Element<'static, Message> {
+        icon::icon(arte).size(ICONE_ROTULO).into()
     }
 
     fn grava_temperatura(&mut self, v: u32) {
@@ -392,6 +438,7 @@ impl cosmic::Application for AppletLeitura {
                 estado_gravado: None,
                 compositor_le: compositor_vivo_le_as_chaves(),
                 tema: Tema::load(ID),
+                artes: artes_do_tema(),
             };
         let cores = applet.aplicar_tema(cosmic::theme::active().cosmic().is_dark, false);
         (applet, cores)
@@ -551,13 +598,13 @@ impl cosmic::Application for AppletLeitura {
         // aqui, mas escolher o desenho é gosto dela, e gosto não se decide num
         // commit de quem não é a dona".
         //
-        // `icon_button_from_handle` e não `icon_button`: o segundo só sabe
-        // procurar por NOME no tema de ícones, e estes dois não moram em tema
-        // nenhum — moram dentro do binário (ver ARTE_LUA / ARTE_SOL).
+        // `icon_button_from_handle` e não `icon_button`: o `Handle` já vem do
+        // tema, ou do desenho embutido quando o tema não tem o nome (ver
+        // `arte_do_tema`).
         let botao = self
             .core
             .applet
-            .icon_button_from_handle(icon::from_svg_bytes(self.arte_da_barra()).symbolic(true))
+            .icon_button_from_handle(self.arte_da_barra())
             .on_press_down(Message::AbreFecha);
         let dica = if self.ligado() { "Leitura ligada" } else { "Leitura desligada" };
         self.core
@@ -606,7 +653,7 @@ impl cosmic::Application for AppletLeitura {
                     // ele: o topo da faixa (6500 K) é a luz do dia, e cada
                     // passo para baixo é sol se pondo.
                     Row::new()
-                        .push(Self::selo(ARTE_SOL))
+                        .push(Self::selo(self.arte(Arte::Sol)))
                         .push(text::body("Temperatura").width(Length::Fill))
                         .push(text::body(rotulo_k))
                         .spacing(8)
@@ -634,7 +681,7 @@ impl cosmic::Application for AppletLeitura {
                     // O LIVRO ABERTO na TEXTURA: o que este slider faz é a
                     // página — faixa dinâmica comprimida, dessaturação e grão.
                     Row::new()
-                        .push(Self::selo(ARTE_LIVRO))
+                        .push(Self::selo(self.arte(Arte::Livro)))
                         .push(text::body("Textura De Papel").width(Length::Fill))
                         .push(text::body(format!("{pct}%")))
                         .spacing(8)
@@ -653,7 +700,7 @@ impl cosmic::Application for AppletLeitura {
         // sobre a página, que é literalmente o que esta linha liga.
         let agendar = padded_control(
             Row::new()
-                .push(Self::selo(ARTE_HALO))
+                .push(Self::selo(self.arte(Arte::Halo)))
                 .push(
                     toggler(self.chaves.leitura_agenda)
                         .on_toggle(Message::Agendar)
@@ -776,6 +823,7 @@ impl AppletLeitura {
     }
 
     fn reler_tema(&mut self) -> Task<Action<Message>> {
+        self.artes = artes_do_tema();
         let novo = Tema::load(ID);
         if novo == self.tema {
             return Task::none();
@@ -893,6 +941,17 @@ fn main() -> cosmic::iced::Result {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn o_padrao_de_quem_nao_tem_pack_tem_o_nome_que_o_applet_pede_ao_tema() {
+        let pasta = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data").join("icones");
+        for a in Arte::TODAS {
+            let arquivo = pasta.join(format!("{}.svg", a.icone()));
+            let texto = std::fs::read(&arquivo).unwrap_or_default();
+            assert!(!texto.is_empty(), "{}", arquivo.display());
+            assert_eq!(texto, a.embutida(), "{}", arquivo.display());
+        }
+    }
 
     #[test]
     fn hhmm_aceita_as_duas_formas_do_shell() {

@@ -64,7 +64,7 @@ a cor do tema (`symbolic`). Quando o theme pack traz
 `~/.config/meowsystem/extensoes/io.github.meowsystem.Leitura/tema.conf` (ou `$MEOWSYSTEM_TEMA`),
 as cores dele valem por cima do COSMIC: `acento` nos interruptores ligados e nos sliders,
 `destaque` sobre o acento, `fundo`, `borda`, `texto` e `bloco` no popup. Linhas
-`chave = #rrggbb`; sem o arquivo, vale o tema do COSMIC. Os desenhos são cópia dos `leitura-*.svg` de `packs/meowsystem/icones/sistema/`.
+`chave = #rrggbb`; sem o arquivo, vale o tema do COSMIC. Os desenhos, `leitura-lua-symbolic`, `leitura-sol-symbolic`, `leitura-livro-symbolic` e `leitura-halo-symbolic`, vêm do tema de ícones; os de `data/icones/` são o padrão de quem não tem pack.
 
 ## Licença
 
