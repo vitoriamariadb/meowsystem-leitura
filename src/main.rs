@@ -282,7 +282,7 @@ enum Message {
     /// `view()` rodar de novo e o ícone da barra trocar de sol para lua na hora
     /// certa. Ver o `subscription()`.
     Minuto,
-    Superficie(cosmic::surface::Action),
+    Superficie(cosmic::surface::Action<Message>),
 }
 
 impl AppletLeitura {
@@ -888,8 +888,8 @@ fn realce<'a>(conteudo: impl Into<Element<'a, Message>>) -> Element<'a, Message>
     container(conteudo).class(theme::Container::Dropdown).into()
 }
 
-fn tarefa_de_superficie(acao: cosmic::surface::Action) -> Task<Action<Message>> {
-    cosmic::task::message(cosmic::Action::Cosmic(cosmic::app::Action::Surface(acao)))
+fn tarefa_de_superficie(acao: cosmic::surface::Action<Message>) -> Task<Action<Message>> {
+    cosmic::surface::surface_task(acao)
 }
 
 /// O compositor QUE ESTÁ DESENHANDO A TELA AGORA sabe ler `leitura_*`?

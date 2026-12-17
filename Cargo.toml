@@ -8,7 +8,7 @@
 # `default-features = false` mais `a11y`, `applet` e `wayland`.
 [package]
 name = "meowsystem-leitura"
-version = "0.2.2"
+version = "0.2.3"
 edition = "2024"
 license = "GPL-3.0"
 rust-version = "1.93"
@@ -32,7 +32,7 @@ serde_json = "1"
 
 [dependencies.libcosmic]
 git = "https://github.com/pop-os/libcosmic.git"
-rev = "1f6dc991eaa5115a09be2505cc8a323e5b2b0bff"
+rev = "56750c7695b6000fe7feddb1ab5f90498dab9840"
 default-features = false
 features = ["a11y", "applet", "wayland"]
 
